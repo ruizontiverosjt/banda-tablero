@@ -257,10 +257,10 @@
   <!-- Configuración / primera vez -->
   <section id="vistaConfig" class="card config" hidden>
     <h2>Conectar con la base de datos</h2>
-    <p>Esta página lee los datos que la app de escritorio sube a Supabase. La llave se guarda solo en este dispositivo.</p>
+    <p>Esta página lee los datos que el monitor de la banda sube a Supabase. La llave se guarda solo en este dispositivo.</p>
     <ol>
       <li>En Supabase: <b>Project Settings → API Keys</b>.</li>
-      <li>Copien la <b>URL del proyecto</b> y la llave <b>publishable</b> (o la <i>anon</i>), la misma que usa la app.</li>
+      <li>Copien la <b>URL del proyecto</b> y la llave <b>publishable</b> (o la <i>anon</i>), la misma que usa el monitor.</li>
     </ol>
     <form id="formConfig" autocomplete="off">
       <label for="cfgUrl">URL del proyecto</label>
@@ -303,7 +303,7 @@
       <div class="tile"><div class="etq"><i class="sw s2"></i>Desviadas</div><div class="val" id="kDesv">—</div><div class="sub" id="kDesvSub"></div></div>
       <div class="tile"><div class="etq">Con falla</div><div class="val" id="kFallas">—</div><div class="sub" id="kFallasSub"></div></div>
       <div class="tile"><div class="etq">Última hora</div><div class="val" id="kHora">—</div><div class="sub">piezas procesadas</div></div>
-      <div class="tile"><div class="etq">Ciclo de desvío</div><div class="val" id="kCiclo">—</div><div class="sub">promedio · normal ≈ 5.2 s</div></div>
+      <div class="tile"><div class="etq">Ciclo de desvío</div><div class="val" id="kCiclo">—</div><div class="sub" id="kCicloSub">promedio · normal ≈ 5.2 s</div></div>
       <div class="tile"><div class="etq">En turno</div><div class="val" id="kTurno">—</div><div class="sub" id="kTurnoSub"></div></div>
     </section>
 
@@ -645,6 +645,7 @@ function pintarKpis(f) {
   valor('#kHora', nf.format(ultimaHora));
   const ciclo = promedio(us.filter(p => p.resultado === 'DESVIADA'), 'ciclo_ms');
   ciclo == null ? valor('#kCiclo', '—') : valor('#kCiclo', nf1.format(ciclo / 1000), 's');
+  $('#kCicloSub').textContent = ciclo == null ? 'este equipo no informa el ciclo' : 'promedio · normal ≈ 5.2 s';
 
   // Operador en turno: el último acceso sin hora de salida
   const turno = f.accesos.find(a => !a.salida);
@@ -902,9 +903,12 @@ function pintarActual(f) {
     campo('Aceptadas', nf.format(s.aceptadas ?? 0)),
     campo('Desviadas', nf.format(s.desviadas ?? 0)),
     campo('Con falla', nf.format(s.fallas ?? 0)),
-    s.resp_plc_prom_ms != null || /IR/.test(s.firmware || '')
-      ? campo('Resp. del PLC', s.resp_plc_prom_ms != null ? `${nf.format(Math.round(s.resp_plc_prom_ms))} ms` : '—')
-      : campo('Lecturas sin eco', lecturas ? `${nf1.format(100 * (Number(s.lecturas_sin_eco) || 0) / lecturas)} %` : '—'));
+    s.resp_plc_prom_ms != null
+      ? campo('Resp. del PLC', `${nf.format(Math.round(s.resp_plc_prom_ms))} ms`)
+      : Number(s.lecturas_sin_eco) > 0
+        ? campo('Lecturas sin eco', `${nf1.format(100 * Number(s.lecturas_sin_eco) / Math.max(1, lecturas))} %`)
+        : campo('Aceptación', (s.aceptadas ?? 0) + (s.desviadas ?? 0)
+            ? `${nf.format(Math.round(100 * (s.aceptadas ?? 0) / ((s.aceptadas ?? 0) + (s.desviadas ?? 0))))} %` : '—'));
   $('#actualSub').textContent = `${estadoSesion(s).texto} · última actividad ${hace(new Date(s.ultima_actividad || s.inicio))}`;
 }
 
@@ -938,11 +942,17 @@ function pintarPiezas(f) {
   $('#piezasSub').textContent = todas.length ? `${nf.format(todas.length)} registros` : '';
   const hayAltura = todas.some(p => p.altura_cm != null);
   const hayDistancia = hayAltura || todas.some(p => p.distancia_cm != null);
+  const hayMedida = hayDistancia || todas.some(p => p.expulsion_ms != null);
+  const hayResp = todas.some(p => p.resp_plc_ms != null);
+  const hayCiclo = todas.some(p => p.ciclo_ms != null);
+  const columnas = 4 + hayMedida + hayResp + hayCiclo;
   $('#tablaPiezas').replaceChildren(
     el('thead', {}, el('tr', {},
       el('th', { text: 'Hora' }), el('th', { class: 'num', text: '#' }), el('th', { text: 'Sensor' }),
-      el('th', { class: 'num', text: hayAltura ? 'Altura' : hayDistancia ? 'Distancia' : 'Expulsión' }), el('th', { text: 'Resultado' }),
-      el('th', { class: 'num', text: 'Resp. PLC' }), el('th', { class: 'num', text: 'Ciclo' }))),
+      hayMedida ? el('th', { class: 'num', text: hayAltura ? 'Altura' : hayDistancia ? 'Distancia' : 'Expulsión' }) : null,
+      el('th', { text: 'Resultado' }),
+      hayResp ? el('th', { class: 'num', text: 'Resp. PLC' }) : null,
+      hayCiclo ? el('th', { class: 'num', text: 'Ciclo' }) : null)),
     el('tbody', {}, lista.length ? lista.map(p => {
       const d = new Date(p.fecha);
       const r = RESULTADOS[p.resultado] || { texto: p.resultado, tipo: null };
@@ -954,22 +964,23 @@ function pintarPiezas(f) {
         el('td', { text: st.rango === 'hoy' ? fHora(d) : fDiaHora(d) }),
         el('td', { class: 'num', text: p.numero ?? '' }),
         el('td', { class: 'tenue', text: NOMBRE_SENSOR[p.sensor] || p.sensor }),
-        el('td', { class: 'num', text: textoMedida }),
+        hayMedida ? el('td', { class: 'num', text: textoMedida }) : null,
         el('td', { class: p.resultado === 'DETECTADA' ? 'tenue' : '' },
           el('span', { class: 'estado-ico' }, r.tipo ? icono(r.tipo) : r.serie ? el('i', { class: 'sw ' + r.serie }) : null, r.texto)),
-        el('td', { class: 'num', text: p.resp_plc_ms != null ? nf.format(p.resp_plc_ms) + ' ms' : '' }),
-        el('td', { class: 'num', text: p.ciclo_ms != null ? nf1.format(p.ciclo_ms / 1000) + ' s' : '' }));
-    }) : el('tr', {}, el('td', { colspan: 7, class: 'tenue', text: 'Sin piezas en este periodo.' }))));
+        hayResp ? el('td', { class: 'num', text: p.resp_plc_ms != null ? nf.format(p.resp_plc_ms) + ' ms' : '' }) : null,
+        hayCiclo ? el('td', { class: 'num', text: p.ciclo_ms != null ? nf1.format(p.ciclo_ms / 1000) + ' s' : '' }) : null);
+    }) : el('tr', {}, el('td', { colspan: columnas, class: 'tenue', text: 'Sin piezas en este periodo.' }))));
   $('#btnMasPiezas').hidden = todas.length <= st.limitePiezas;
 }
 
 function pintarSesiones(f) {
   const lista = f.sesionesRango.slice(0, 15);
+  const hayCiclo = lista.some(s => s.ciclo_prom_ms != null);
   $('#tablaSesiones').replaceChildren(
     el('thead', {}, el('tr', {},
       el('th', { text: 'Inicio' }), el('th', { text: 'Operador' }), el('th', { text: 'Equipo' }), el('th', { text: 'Duración' }),
       el('th', { class: 'num', text: 'Aceptadas' }), el('th', { class: 'num', text: 'Desviadas' }), el('th', { class: 'num', text: 'Con falla' }),
-      el('th', { class: 'num', text: 'Ciclo prom.' }), el('th', { text: 'Estado' }))),
+      hayCiclo ? el('th', { class: 'num', text: 'Ciclo prom.' }) : null, el('th', { text: 'Estado' }))),
     el('tbody', {}, lista.length ? lista.map(s => {
       const ini = new Date(s.inicio);
       const fin = s.fin ? new Date(s.fin) : new Date(s.ultima_actividad || s.inicio);
@@ -982,9 +993,9 @@ function pintarSesiones(f) {
         el('td', { class: 'num', text: nf.format(s.aceptadas ?? 0) }),
         el('td', { class: 'num', text: nf.format(s.desviadas ?? 0) }),
         el('td', { class: 'num', text: nf.format(s.fallas ?? 0) }),
-        el('td', { class: 'num', text: s.ciclo_prom_ms != null ? nf1.format(s.ciclo_prom_ms / 1000) + ' s' : '—' }),
+        hayCiclo ? el('td', { class: 'num', text: s.ciclo_prom_ms != null ? nf1.format(s.ciclo_prom_ms / 1000) + ' s' : '—' }) : null,
         el('td', {}, el('span', { class: 'estado-ico' }, e.clase === 'vivo' ? icono('bueno') : e.clase === 'alerta' ? icono('alerta') : null, e.texto)));
-    }) : el('tr', {}, el('td', { colspan: 9, class: 'tenue', text: 'Sin sesiones en este periodo.' }))));
+    }) : el('tr', {}, el('td', { colspan: 8 + hayCiclo, class: 'tenue', text: 'Sin sesiones en este periodo.' }))));
 }
 
 function pintarTurnos(f) {
