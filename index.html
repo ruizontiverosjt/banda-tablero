@@ -20,6 +20,9 @@
     --lavado: rgba(11, 11, 11, .045);
     --s1: #2a78d6;
     --s2: #eb6834;
+    --s3: #1baf7a;
+    --t1: #eda100; --t2: #e87ba4; --t3: #6250d6; --t1-texto: #0b0b0b;   /* turnos */
+    --h1: #86b6ef; --h2: #5598e7; --h3: #2a78d6; --h4: #1c5cab; --h5: #104281;   /* mapa: menos → más */
     --acento: #2a78d6;
     --bueno: #0ca30c;
     --alerta: #fab219;
@@ -39,6 +42,9 @@
       --lavado: rgba(255, 255, 255, .06);
       --s1: #3987e5;
       --s2: #d95926;
+      --s3: #199e70;
+      --t1: #c98500; --t2: #d55181; --t3: #9085e9; --t1-texto: #ffffff;
+      --h1: #184f95; --h2: #256abf; --h3: #3987e5; --h4: #6da7ec; --h5: #b7d3f6;
       --acento: #3987e5;
       --sombra: 0 8px 24px rgba(0, 0, 0, .5);
     }
@@ -55,6 +61,9 @@
     --lavado: rgba(255, 255, 255, .06);
     --s1: #3987e5;
     --s2: #d95926;
+    --s3: #199e70;
+    --t1: #c98500; --t2: #d55181; --t3: #9085e9; --t1-texto: #ffffff;
+    --h1: #184f95; --h2: #256abf; --h3: #3987e5; --h4: #6da7ec; --h5: #b7d3f6;
     --acento: #3987e5;
     --sombra: 0 8px 24px rgba(0, 0, 0, .5);
   }
@@ -143,12 +152,12 @@
   .leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 
   #grafica { position: relative; width: 100%; height: 250px; }
-  #grafica svg { display: block; overflow: visible; }
-  #grafica .tick { fill: var(--tenue); font-size: 11px; font-variant-numeric: tabular-nums; }
-  #grafica .etq-dato { fill: var(--tinta-2); font-size: 12px; font-weight: 600; }
-  #grafica .lavado { fill: var(--lavado); opacity: 0; }
-  #grafica .col:hover .lavado, #grafica .col:focus-within .lavado, #grafica .col.activa .lavado { opacity: 1; }
-  #grafica .golpe { fill: transparent; cursor: pointer; outline: none; }
+  .viz svg { display: block; overflow: visible; }
+  .viz .tick { fill: var(--tenue); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .viz .etq-dato { fill: var(--tinta-2); font-size: 12px; font-weight: 600; }
+  .viz .lavado { fill: var(--lavado); opacity: 0; }
+  .viz .col:hover .lavado, .viz .col:focus-within .lavado, .viz .col.activa .lavado { opacity: 1; }
+  .viz .golpe { fill: transparent; cursor: pointer; outline: none; }
   .vacio { color: var(--tinta-2); font-size: 14px; padding: 24px 0; text-align: center; }
 
   #tooltip {
@@ -161,6 +170,58 @@
   #tooltip .tt-fila b { font-variant-numeric: tabular-nums; min-width: 2.5ch; }
   #tooltip .tt-fila span { color: var(--tinta-2); }
   #tooltip .clave { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* Análisis del periodo: pasteles, operadores, tasa de aceptación y mapa de actividad */
+  .analisis, .pares { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin-bottom: 14px; }
+  .analisis .card, .pares .card { margin-bottom: 0; }
+  @media (min-width: 760px) { .analisis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .analisis .ancha { grid-column: span 2; } }
+  @media (min-width: 1040px) { .analisis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .analisis .ancha { grid-column: auto; } }
+  @media (min-width: 900px) { .pares { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .nota { margin: -4px 0 10px; font-size: 13px; color: var(--tinta-2); }
+
+  .dona { display: flex; justify-content: center; }
+  .dona svg { width: 100%; max-width: 196px; height: auto; }
+  .dona .rebanada { transition: opacity .15s; cursor: pointer; }
+  .dona .rebanada path { outline: none; }
+  .dona svg.enfoque .rebanada:not(.activa) { opacity: .35; }
+  .dona .etq-reb { font-size: 12px; font-weight: 650; pointer-events: none; }
+  .dona .centro-val { fill: var(--tinta); font-size: 30px; font-weight: 650; letter-spacing: -.02em; }
+  .dona .centro-etq { fill: var(--tinta-2); font-size: 12px; }
+  .dona-ley { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; }
+  .dona-ley li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 5.5ch; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rejilla); }
+  .dona-ley li:last-child { border-bottom: 0; }
+  .dona-ley .sw { margin: 0; }
+  .dona-ley b { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  .dona-ley .p { color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .dona-ley .det { color: var(--tinta-2); font-size: 12px; }
+
+  .ops { display: grid; gap: 2px; }
+  .op-fila {
+    display: grid; grid-template-columns: minmax(0, 8em) minmax(0, 1fr) auto; grid-template-areas: "nombre barra cifra";
+    gap: 6px 10px; align-items: center; padding: 6px; margin: 0 -6px; border-radius: 8px; cursor: pointer; outline: none;
+  }
+  .op-fila:hover, .op-fila:focus-visible, .op-fila.activa { background: var(--lavado); }
+  .op-nombre { grid-area: nombre; display: inline-flex; align-items: center; min-width: 0; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op-barra { grid-area: barra; min-width: 0; }
+  .op-pista { display: flex; gap: 2px; height: 14px; }
+  .op-pista i { display: block; min-width: 2px; }
+  .op-pista i:last-child { border-radius: 0 4px 4px 0; }
+  .op-pista .a { background: var(--s1); }
+  .op-pista .d { background: var(--s2); }
+  .op-cifra { grid-area: cifra; font-size: 13px; color: var(--tinta-2); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+  .op-cifra b { color: var(--tinta); font-weight: 650; }
+  @media (max-width: 460px) { .op-fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nombre cifra" "barra barra"; } }
+
+  #graficaTasa { position: relative; width: 100%; height: 220px; }
+  .viz .linea { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .viz .area { fill: var(--s1); opacity: .1; }
+  .viz .punto-l { fill: var(--s1); stroke: var(--superficie); stroke-width: 2; }
+  .viz .cruz { stroke: var(--eje); stroke-width: 1; }
+  .viz .cruz:not(.activa), .viz .marca:not(.activa) { visibility: hidden; }
+  .viz .celda.activa { stroke: var(--tinta); stroke-width: 1.5; }
+  .mapa-ley { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 12px; color: var(--tinta-2); }
+  .mapa-ley i { width: 18px; height: 10px; border-radius: 2px; display: inline-block; }
+  .mapa-ley .vacia { background: var(--lavado); }
 
   .dos { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tinta-2); cursor: pointer; }
@@ -317,9 +378,53 @@
         <span class="espacio"></span>
         <button type="button" class="enlace" id="btnTablaGrafica" aria-expanded="false">Ver tabla</button>
       </div>
-      <div id="grafica"></div>
+      <div id="grafica" class="viz"></div>
       <div id="tablaGrafica" class="scroll" hidden></div>
     </section>
+
+    <div class="analisis">
+      <section class="card">
+        <div class="cabeza"><h2>Resultado de las piezas</h2></div>
+        <div id="donaResultado" class="dona viz"></div>
+        <ul id="leyResultado" class="dona-ley"></ul>
+      </section>
+      <section class="card">
+        <div class="cabeza"><h2>Piezas por turno</h2></div>
+        <div id="donaTurnos" class="dona viz"></div>
+        <ul id="leyTurnos" class="dona-ley"></ul>
+      </section>
+      <section class="card ancha">
+        <div class="cabeza">
+          <h2>Por operador</h2>
+          <div class="leyenda" aria-hidden="true">
+            <span><i style="background: var(--s1)"></i>Aceptadas</span>
+            <span><i style="background: var(--s2)"></i>Desviadas</span>
+          </div>
+        </div>
+        <p class="nota">El largo de la barra son las piezas que procesó; el porcentaje, las que se aceptaron.</p>
+        <div id="barrasOperador" class="ops viz"></div>
+      </section>
+    </div>
+
+    <div class="pares">
+      <section class="card">
+        <div class="cabeza">
+          <h2 id="tituloTasa">Tasa de aceptación por hora</h2><span class="espacio"></span>
+          <button type="button" class="enlace" data-tabla="tablaTasa" data-grafica="graficaTasa" aria-expanded="false">Ver tabla</button>
+        </div>
+        <div id="graficaTasa" class="viz"></div>
+        <div id="tablaTasa" class="scroll" hidden></div>
+      </section>
+      <section class="card">
+        <div class="cabeza">
+          <h2>¿Cuándo se trabaja más?</h2><span class="sub">piezas por día de la semana y hora, sumando el periodo</span><span class="espacio"></span>
+          <button type="button" class="enlace" data-tabla="tablaMapa" data-grafica="mapaActividad" data-extra="mapaLeyenda" aria-expanded="false">Ver tabla</button>
+        </div>
+        <div id="mapaActividad" class="viz"></div>
+        <div id="mapaLeyenda" class="mapa-ley"></div>
+        <div id="tablaMapa" class="scroll" hidden></div>
+      </section>
+    </div>
 
     <section class="card">
       <div class="cabeza"><h2>Sesión más reciente</h2><span class="espacio"></span><span id="actualSub" class="sub"></span></div>
@@ -600,6 +705,7 @@ function pintar() {
   const f = filtrado();
   pintarKpis(f);
   pintarGrafica(f);
+  pintarAnalisis(f);
   pintarActual(f);
   pintarAlarmas(f);
   pintarPiezas(f);
@@ -826,15 +932,19 @@ function dibujarGrafica() {
 }
 
 function mostrarTooltip(c, ev) {
+  tooltip(c.larga, [
+    { color: 'var(--s1)', valor: nf.format(c.ok), nombre: 'aceptadas' },
+    { color: 'var(--s2)', valor: nf.format(c.falla), nombre: 'desviadas' },
+    { valor: nf.format(c.ok + c.falla), nombre: 'procesadas en total' }], ev);
+}
+
+/** Tooltip compartido por todas las gráficas: el valor primero (fuerte) y luego el nombre. */
+function tooltip(titulo, filas, ev) {
   const tt = $('#tooltip');
-  const fila = (color, n, nombre) => el('div', { class: 'tt-fila' },
-    el('i', { class: 'clave', style: color ? `background:${color}` : 'background:transparent' }),
-    el('b', { text: nf.format(n) }), el('span', { text: nombre }));
-  tt.replaceChildren(
-    el('div', { class: 'tt-tit', text: c.larga }),
-    fila('var(--s1)', c.ok, 'aceptadas'),
-    fila('var(--s2)', c.falla, 'desviadas'),
-    fila(null, c.ok + c.falla, 'procesadas en total'));
+  tt.replaceChildren(el('div', { class: 'tt-tit', text: titulo }),
+    ...filas.map(r => el('div', { class: 'tt-fila' },
+      el('i', { class: 'clave', style: `background:${r.color || 'transparent'}` }),
+      el('b', { text: r.valor }), el('span', { text: r.nombre }))));
   tt.hidden = false;
 
   let x, yy;
@@ -850,9 +960,10 @@ function mostrarTooltip(c, ev) {
 }
 function ocultarTooltip() { $('#tooltip').hidden = true; }
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('#grafica')) {
+  if (!e.target.closest('.viz')) {
     ocultarTooltip();
-    document.querySelectorAll('#grafica .col.activa').forEach(n => n.classList.remove('activa'));
+    document.querySelectorAll('.viz .activa').forEach(n => n.classList.remove('activa'));
+    document.querySelectorAll('.viz .enfoque').forEach(n => n.classList.remove('enfoque'));
   }
 });
 window.addEventListener('scroll', ocultarTooltip, { passive: true });
@@ -869,6 +980,365 @@ function pintarTablaGrafica() {
 }
 
 new ResizeObserver(() => { if (st.cubetas.length) requestAnimationFrame(dibujarGrafica); }).observe($('#grafica'));
+
+// ======================================================================
+//  Análisis del periodo: pasteles, operadores, tasa de aceptación y mapa de actividad
+// ======================================================================
+const TURNOS = [   // Mismos horarios que la app de escritorio
+  { nombre: 'Matutino', horas: '6:00 a 13:59', color: 'var(--t1)', texto: 'var(--t1-texto)' },
+  { nombre: 'Vespertino', horas: '14:00 a 21:59', color: 'var(--t2)', texto: '#fff' },
+  { nombre: 'Nocturno', horas: '22:00 a 5:59', color: 'var(--t3)', texto: '#fff' },
+];
+const turnoDe = h => (h >= 6 && h < 14 ? 0 : h >= 14 && h < 22 ? 1 : 2);
+const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const porciento = (n, t) => (t ? Math.round(100 * n / t) : 0);
+const vacio = texto => el('div', { class: 'vacio', text: texto });
+
+/** Aceptadas y desviadas de un grupo de piezas, con las mismas reglas que los indicadores de arriba. */
+function conteo(lista) {
+  const a = contarAceptadas(lista);
+  const d = lista.filter(p => esAlta(p) && esDesviada(p)).length;
+  return { a, d, total: a + d };
+}
+
+function agrupar(lista, clave) {
+  const m = new Map();
+  for (const x of lista) {
+    const k = clave(x);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(x);
+  }
+  return m;
+}
+
+/** Eventos de una marca: el mouse, el dedo y el teclado muestran lo mismo. */
+function interactivo(nodo, activar, soltar) {
+  for (const t of ['pointerenter', 'pointermove', 'pointerdown', 'focus']) nodo.addEventListener(t, activar);
+  nodo.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') soltar(); });
+  nodo.addEventListener('blur', soltar);
+}
+
+function pintarAnalisis(f) {
+  pintarDonaResultado(f);
+  pintarDonaTurnos(f);
+  pintarOperadores(f);
+  $('#tituloTasa').textContent = st.rango === 'hoy' ? 'Tasa de aceptación por hora' : 'Tasa de aceptación por día';
+  dibujarTasa();
+  pintarTablaTasa();
+  st.mapa = armarMapa(f);
+  dibujarMapa();
+  pintarTablaMapa();
+}
+
+// ---------------- Pasteles (dona) ----------------
+function anillo(cx, cy, R, r) {
+  return `M${cx + R},${cy}A${R},${R} 0 1 1 ${cx - R},${cy}A${R},${R} 0 1 1 ${cx + R},${cy}Z` +
+         `M${cx + r},${cy}A${r},${r} 0 1 0 ${cx - r},${cy}A${r},${r} 0 1 0 ${cx + r},${cy}Z`;
+}
+
+/** Rebanada de dona con un hueco del mismo ancho (2 px) en toda la orilla. */
+function rebanada(cx, cy, R, r, a0, a1, hueco) {
+  const sR = hueco / 2 / R, sr = hueco / 2 / r;
+  const p = (rad, ang) => `${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`;
+  const gR = a1 - a0 - 2 * sR > Math.PI ? 1 : 0, gr = a1 - a0 - 2 * sr > Math.PI ? 1 : 0;
+  return `M${p(R, a0 + sR)}A${R},${R} 0 ${gR} 1 ${p(R, a1 - sR)}L${p(r, a1 - sr)}A${r},${r} 0 ${gr} 0 ${p(r, a0 + sr)}Z`;
+}
+
+function dibujarDona(cont, partes, centro, titulo) {
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  if (!total) { cont.replaceChildren(vacio('Sin piezas en este periodo.')); return; }
+  const T = 200, c = T / 2, R = 96, r = 62;
+  const svg = sv('svg', { viewBox: `0 0 ${T} ${T}`, role: 'group', 'aria-label': titulo });
+  const visibles = partes.filter(p => p.valor > 0);
+  let a = -Math.PI / 2;
+  for (const p of visibles) {
+    const span = 2 * Math.PI * p.valor / total;
+    const g = sv('g', { class: 'rebanada' });
+    const forma = sv('path', {
+      d: visibles.length === 1 ? anillo(c, c, R, r) : rebanada(c, c, R, r, a, a + span, 2),
+      fill: p.color, 'fill-rule': 'evenodd', tabindex: 0, role: 'img',
+      'aria-label': `${p.nombre}: ${nf.format(p.valor)} (${porciento(p.valor, total)} %)`,
+    });
+    g.append(forma);
+    const medio = a + span / 2, rm = (R + r) / 2;
+    if (visibles.length > 1 && span * rm >= 38) {   // El porcentaje va dentro solo si cabe (con una sola parte lo dice el centro)
+      const t = sv('text', { x: (c + rm * Math.cos(medio)).toFixed(1), y: (c + rm * Math.sin(medio) + 4).toFixed(1), 'text-anchor': 'middle', class: 'etq-reb', fill: p.texto || '#fff' });
+      t.textContent = `${porciento(p.valor, total)} %`;
+      g.append(t);
+    }
+    interactivo(forma, ev => {
+      svg.classList.add('enfoque');
+      svg.querySelectorAll('.rebanada.activa').forEach(n => n.classList.remove('activa'));
+      g.classList.add('activa');
+      tooltip(p.nombre, [{ color: p.color, valor: nf.format(p.valor), nombre: `piezas · ${porciento(p.valor, total)} %` }, ...(p.extra || [])], ev);
+    }, () => { svg.classList.remove('enfoque'); g.classList.remove('activa'); ocultarTooltip(); });
+    svg.append(g);
+    a += span;
+  }
+  const v = sv('text', { x: c, y: c + 6, 'text-anchor': 'middle', class: 'centro-val' });
+  v.textContent = centro.valor;
+  const e = sv('text', { x: c, y: c + 26, 'text-anchor': 'middle', class: 'centro-etq' });
+  e.textContent = centro.etiqueta;
+  svg.append(v, e);
+  cont.replaceChildren(svg);
+}
+
+/** La leyenda también es la tabla: nombre, piezas y porcentaje de cada parte. */
+function leyendaDona(ul, partes, total) {
+  ul.replaceChildren(...partes.map(p => el('li', {},
+    el('i', { class: 'sw', style: `background:${p.color}` }),
+    el('span', {}, p.nombre, p.detalle ? el('span', { class: 'det', text: ` · ${p.detalle}` }) : null),
+    el('b', { text: nf.format(p.valor) }),
+    el('span', { class: 'p', text: total ? `${porciento(p.valor, total)} %` : '—' }))));
+}
+
+function pintarDonaResultado(f) {
+  const altas = f.piezas.filter(esAlta);
+  const partes = [
+    { nombre: 'Aceptadas', valor: contarAceptadas(f.piezas), color: 'var(--s1)' },
+    { nombre: 'Desviadas', valor: altas.filter(p => p.resultado === 'DESVIADA').length, color: 'var(--s2)' },
+    { nombre: 'Desviadas con retraso del PLC', valor: altas.filter(p => p.resultado === 'RETRASO_PLC').length, color: 'var(--s3)' },
+  ];
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  dibujarDona($('#donaResultado'), partes, { valor: total ? `${porciento(partes[0].valor, total)} %` : '—', etiqueta: 'aceptadas' },
+    `Resultado de ${nf.format(total)} piezas`);
+  leyendaDona($('#leyResultado'), partes.filter((p, i) => i < 2 || p.valor > 0), total);
+}
+
+function pintarDonaTurnos(f) {
+  const grupos = TURNOS.map(() => []);
+  for (const p of f.piezas) grupos[turnoDe(new Date(p.fecha).getHours())].push(p);
+  const partes = TURNOS.map((t, i) => {
+    const c = conteo(grupos[i]);
+    return {
+      nombre: t.nombre, detalle: t.horas, valor: c.total, color: t.color, texto: t.texto,
+      extra: [{ color: 'var(--s1)', valor: nf.format(c.a), nombre: 'aceptadas' }, { color: 'var(--s2)', valor: nf.format(c.d), nombre: 'desviadas' }],
+    };
+  });
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  dibujarDona($('#donaTurnos'), partes, { valor: nf.format(total), etiqueta: total === 1 ? 'pieza' : 'piezas' },
+    `Piezas por turno: ${nf.format(total)} en total`);
+  leyendaDona($('#leyTurnos'), partes, total);
+}
+
+// ---------------- Por operador: barras apiladas ----------------
+function pintarOperadores(f) {
+  const cont = $('#barrasOperador');
+  const grupos = agrupar(f.piezas, p => f.sesionPorId.get(p.sesion_id)?.operador || 'Sin operador');
+  const filas = [...grupos].map(([nombre, lista]) => ({ nombre, ...conteo(lista) }))
+    .filter(o => o.total > 0).sort((x, y) => y.total - x.total);
+  if (!filas.length) { cont.replaceChildren(vacio('Sin piezas en este periodo.')); return; }
+  const max = filas[0].total;
+  cont.replaceChildren(...filas.map(o => {
+    const tasa = porciento(o.a, o.total);
+    const fila = el('div', {
+      class: 'op-fila', tabindex: 0, role: 'img',
+      'aria-label': `${o.nombre}: ${o.total} piezas, ${o.a} aceptadas (${tasa} %) y ${o.d} desviadas`,
+    },
+      el('span', { class: 'op-nombre' }, avatar(o.nombre), o.nombre),
+      el('span', { class: 'op-barra' },
+        el('span', { class: 'op-pista', style: `width:${(100 * o.total / max).toFixed(1)}%` },
+          o.a ? el('i', { class: 'a', style: `flex:${o.a} 1 0` }) : null,
+          o.d ? el('i', { class: 'd', style: `flex:${o.d} 1 0` }) : null)),
+      el('span', { class: 'op-cifra' }, el('b', { text: `${tasa} %` }), ` · ${nf.format(o.total)}`));
+    interactivo(fila, ev => {
+      cont.querySelectorAll('.activa').forEach(n => n.classList.remove('activa'));
+      fila.classList.add('activa');
+      tooltip(o.nombre, [
+        { color: 'var(--s1)', valor: nf.format(o.a), nombre: 'aceptadas' },
+        { color: 'var(--s2)', valor: nf.format(o.d), nombre: 'desviadas' },
+        { valor: nf.format(o.total), nombre: `procesadas · ${tasa} % aceptadas` }], ev);
+    }, () => { fila.classList.remove('activa'); ocultarTooltip(); });
+    return fila;
+  }));
+}
+
+// ---------------- Tasa de aceptación: línea ----------------
+function dibujarTasa() {
+  const cont = $('#graficaTasa');
+  if (cont.hidden) return;
+  const cubetas = st.cubetas;
+  const tasa = cubetas.map(c => (c.ok + c.falla ? c.ok / (c.ok + c.falla) : null));
+  if (!tasa.some(v => v != null)) { cont.replaceChildren(vacio('Sin piezas en este periodo.')); cont.style.height = 'auto'; return; }
+  cont.style.height = '';
+  const W = Math.max(280, cont.clientWidth), H = cont.clientHeight || 220;
+  const m = { l: 44, r: 44, t: 12, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const y = v => m.t + ph - v * ph;
+  const banda = pw / cubetas.length;
+  const X = i => m.l + i * banda + banda / 2;
+  const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': $('#tituloTasa').textContent });
+
+  for (const v of [0, .25, .5, .75, 1]) {
+    svg.append(sv('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? 'var(--eje)' : 'var(--rejilla)', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+    const t = sv('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' });
+    t.textContent = `${v * 100} %`;
+    svg.append(t);
+  }
+
+  // Tramos sin huecos: donde no hubo piezas la línea se corta en vez de inventar un valor
+  const tramos = [];
+  let tramo = [];
+  tasa.forEach((v, i) => { if (v == null) { if (tramo.length) tramos.push(tramo); tramo = []; } else tramo.push(i); });
+  if (tramo.length) tramos.push(tramo);
+  for (const t of tramos) {
+    if (t.length === 1) { svg.append(sv('circle', { cx: X(t[0]), cy: y(tasa[t[0]]), r: 4, class: 'punto-l' })); continue; }
+    const linea = t.map((i, k) => `${k ? 'L' : 'M'}${X(i).toFixed(1)},${y(tasa[i]).toFixed(1)}`).join('');
+    svg.append(sv('path', { d: `${linea}L${X(t[t.length - 1]).toFixed(1)},${y(0)}L${X(t[0]).toFixed(1)},${y(0)}Z`, class: 'area' }),
+      sv('path', { d: linea, class: 'linea' }));
+  }
+
+  // Una sola etiqueta directa: el último valor
+  let ult = tasa.length - 1;
+  while (tasa[ult] == null) ult--;
+  svg.append(sv('circle', { cx: X(ult), cy: y(tasa[ult]), r: 4, class: 'punto-l' }));
+  const fin = sv('text', { x: X(ult) + 8, y: y(tasa[ult]) + 4, class: 'etq-dato' });
+  fin.textContent = `${Math.round(tasa[ult] * 100)} %`;
+  svg.append(fin);
+
+  const cadaEtiqueta = Math.max(1, Math.ceil(cubetas.length / Math.max(2, Math.floor(pw / 52))));
+  cubetas.forEach((c, i) => {
+    if (i % cadaEtiqueta !== 0 && i !== cubetas.length - 1) return;
+    if (i !== cubetas.length - 1 && cubetas.length - 1 - i < cadaEtiqueta / 1.5) return;
+    const t = sv('text', { x: X(i), y: H - 6, 'text-anchor': 'middle', class: 'tick' });
+    t.textContent = c.corta;
+    svg.append(t);
+  });
+
+  // Cruz que sigue al puntero: cada franja vertical es el área de golpe de su hora o día
+  const cruz = sv('line', { class: 'cruz', y1: m.t, y2: m.t + ph, 'shape-rendering': 'crispEdges' });
+  const marca = sv('circle', { class: 'marca punto-l', r: 4 });
+  svg.append(cruz, marca);
+  cubetas.forEach((c, i) => {
+    const golpe = sv('rect', {
+      class: 'golpe', x: m.l + i * banda, y: 0, width: banda, height: H, tabindex: 0, role: 'img',
+      'aria-label': tasa[i] == null ? `${c.larga}: sin piezas` : `${c.larga}: ${Math.round(tasa[i] * 100)} % aceptadas de ${c.ok + c.falla} piezas`,
+    });
+    interactivo(golpe, ev => {
+      cruz.setAttribute('x1', X(i)); cruz.setAttribute('x2', X(i)); cruz.classList.add('activa');
+      if (tasa[i] != null) { marca.setAttribute('cx', X(i)); marca.setAttribute('cy', y(tasa[i])); marca.classList.add('activa'); }
+      else marca.classList.remove('activa');
+      tooltip(c.larga, tasa[i] == null ? [{ valor: '—', nombre: 'sin piezas' }] : [
+        { color: 'var(--s1)', valor: `${Math.round(tasa[i] * 100)} %`, nombre: 'aceptadas' },
+        { valor: nf.format(c.ok + c.falla), nombre: 'piezas procesadas' }], ev);
+    }, () => { cruz.classList.remove('activa'); marca.classList.remove('activa'); ocultarTooltip(); });
+    svg.append(golpe);
+  });
+  cont.replaceChildren(svg);
+}
+
+function pintarTablaTasa() {
+  const filas = st.cubetas.filter(c => c.ok + c.falla > 0);
+  $('#tablaTasa').replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {},
+      el('th', { text: st.rango === 'hoy' ? 'Hora' : 'Día' }), el('th', { class: 'num', text: 'Aceptación' }),
+      el('th', { class: 'num', text: 'Aceptadas' }), el('th', { class: 'num', text: 'Desviadas' }))),
+    el('tbody', {}, filas.length ? filas.map(c => el('tr', {},
+      el('td', { text: c.larga }), el('td', { class: 'num', text: `${porciento(c.ok, c.ok + c.falla)} %` }),
+      el('td', { class: 'num', text: nf.format(c.ok) }), el('td', { class: 'num', text: nf.format(c.falla) })))
+      : el('tr', {}, el('td', { colspan: 4, class: 'tenue', text: 'Sin piezas en este periodo.' })))));
+}
+
+// ---------------- ¿Cuándo se trabaja más?: mapa de calor día × hora ----------------
+function armarMapa(f) {
+  if (st.rango === 'hoy') return { motivo: 'hoy' };
+  const datos = new Map();
+  let hMin = 24, hMax = -1, max = 0;
+  for (const [k, lista] of agrupar(f.piezas, p => { const d = new Date(p.fecha); return ((d.getDay() + 6) % 7) * 24 + d.getHours(); })) {
+    const c = conteo(lista);
+    if (!c.total) continue;
+    datos.set(k, c);
+    hMin = Math.min(hMin, k % 24); hMax = Math.max(hMax, k % 24); max = Math.max(max, c.total);
+  }
+  if (!datos.size) return { motivo: 'vacio' };
+  while (hMax - hMin < 7) {   // Al menos 8 horas de ancho, para que no quede una tira
+    if (hMin > 0) hMin--;
+    if (hMax - hMin < 7 && hMax < 23) hMax++;
+  }
+  return { datos, hMin, hMax, max };
+}
+
+function dibujarMapa() {
+  const cont = $('#mapaActividad'), ley = $('#mapaLeyenda');
+  const m = st.mapa;
+  if (!m || m.motivo) {
+    cont.replaceChildren(vacio(m?.motivo === 'hoy'
+      ? 'Elijan 7 o 30 días para ver qué días y a qué horas se procesan más piezas.' : 'Sin piezas en este periodo.'));
+    ley.replaceChildren();
+    return;
+  }
+  if (cont.hidden) return;
+  const horas = m.hMax - m.hMin + 1;
+  const W = Math.max(280, cont.clientWidth);
+  const izq = 34, alto = 26, abajo = 22;
+  const ancho = (W - izq) / horas;
+  const H = 7 * alto + abajo;
+  const nivel = v => Math.min(5, Math.max(1, Math.ceil(5 * v / m.max)));
+  const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `Piezas procesadas por día de la semana y hora; como máximo ${m.max} en una hora. Los valores están en «Ver tabla».` });
+  for (let d = 0; d < 7; d++) {
+    const t = sv('text', { x: izq - 8, y: d * alto + alto / 2 + 4, 'text-anchor': 'end', class: 'tick' });
+    t.textContent = DIAS[d].slice(0, 3);
+    svg.append(t);
+    for (let h = m.hMin; h <= m.hMax; h++) {
+      const c = m.datos.get(d * 24 + h);
+      const celda = sv('rect', {
+        class: 'celda', x: (izq + (h - m.hMin) * ancho + 1).toFixed(1), y: d * alto + 1,
+        width: Math.max(1, ancho - 2).toFixed(1), height: alto - 2, rx: 3,
+        fill: c ? `var(--h${nivel(c.total)})` : 'var(--lavado)',
+      });
+      const hh = String(h).padStart(2, '0');
+      interactivo(celda, ev => {
+        svg.querySelectorAll('.celda.activa').forEach(n => n.classList.remove('activa'));
+        celda.classList.add('activa');
+        tooltip(`${DIAS[d]} · ${hh}:00 a ${hh}:59`, c ? [
+          { valor: nf.format(c.total), nombre: 'piezas procesadas' },
+          { color: 'var(--s1)', valor: nf.format(c.a), nombre: 'aceptadas' },
+          { color: 'var(--s2)', valor: nf.format(c.d), nombre: 'desviadas' }] : [{ valor: '0', nombre: 'piezas' }], ev);
+      }, () => { celda.classList.remove('activa'); ocultarTooltip(); });
+      svg.append(celda);
+    }
+  }
+  const cada = Math.max(1, Math.ceil(horas / Math.max(2, Math.floor((W - izq) / 34))));
+  for (let h = m.hMin; h <= m.hMax; h += cada) {
+    const t = sv('text', { x: izq + (h - m.hMin + .5) * ancho, y: H - 6, 'text-anchor': 'middle', class: 'tick' });
+    t.textContent = String(h).padStart(2, '0');
+    svg.append(t);
+  }
+  cont.replaceChildren(svg);
+  ley.replaceChildren(
+    el('i', { class: 'vacia' }), el('span', { text: 'sin piezas' }), el('span', { text: '·  menos' }),
+    ...[1, 2, 3, 4, 5].map(i => el('i', { style: `background:var(--h${i})` })),
+    el('span', { text: `más (máximo ${nf.format(m.max)} ${m.max === 1 ? 'pieza' : 'piezas'})` }));
+}
+
+function pintarTablaMapa() {
+  const m = st.mapa;
+  const cont = $('#tablaMapa');
+  if (!m || m.motivo) { cont.replaceChildren(); return; }
+  const filas = [...m.datos].sort((x, y) => y[1].total - x[1].total || x[0] - y[0]);
+  cont.replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {},
+      el('th', { text: 'Día' }), el('th', { text: 'Hora' }), el('th', { class: 'num', text: 'Piezas' }),
+      el('th', { class: 'num', text: 'Aceptadas' }), el('th', { class: 'num', text: 'Desviadas' }))),
+    el('tbody', {}, filas.map(([k, c]) => {
+      const hh = String(k % 24).padStart(2, '0');
+      return el('tr', {},
+        el('td', { text: DIAS[Math.floor(k / 24)] }), el('td', { text: `${hh}:00 a ${hh}:59` }),
+        el('td', { class: 'num', text: nf.format(c.total) }), el('td', { class: 'num', text: nf.format(c.a) }),
+        el('td', { class: 'num', text: nf.format(c.d) }));
+    }))));
+}
+
+// Las gráficas que dependen del ancho se vuelven a dibujar al cambiar el tamaño (celular girado, ventana)
+const observadorAncho = new ResizeObserver(entradas => {
+  for (const e of entradas) {
+    if (e.target.id === 'graficaTasa' && st.cubetas.length) requestAnimationFrame(dibujarTasa);
+    if (e.target.id === 'mapaActividad' && st.mapa) requestAnimationFrame(dibujarMapa);
+  }
+});
+observadorAncho.observe($('#graficaTasa'));
+observadorAncho.observe($('#mapaActividad'));
 
 // ---------------- Estado en vivo y sesión actual ----------------
 function estadoSesion(s) {
@@ -1041,11 +1511,11 @@ function generarDemo(desde) {
   for (let dia = 29; dia >= 0; dia--) {
     const base = new Date(hoy); base.setDate(hoy.getDate() - dia);
     const rnd = aleatorio(base.getFullYear() * 400 + base.getMonth() * 32 + base.getDate());
-    if (dia > 0 && (base.getDay() === 0 || base.getDay() === 6 || rnd() < 0.2)) continue;
+    if (dia > 0 && (base.getDay() === 0 || base.getDay() === 6)) continue;
     const plan = dia === 0
       ? [{ equipo: 'Mesa 20', ini: base.getTime() + 8.2 * 3600e3, horas: 1.6 },
          { equipo: 'Mesa 21', ini: Math.floor(ahora / 3600e3) * 3600e3 - 3600e3, horas: null }]
-      : [{ equipo: rnd() < 0.5 ? 'Mesa 20' : 'Mesa 21', ini: base.getTime() + (8 + rnd() * 5) * 3600e3, horas: 0.6 + rnd() * 1.6 }];
+      : [{ equipo: rnd() < 0.5 ? 'Mesa 20' : 'Mesa 21', ini: base.getTime() + (6.5 + rnd() * 15) * 3600e3, horas: 0.6 + rnd() * 1.6 }];
 
     plan.forEach((p, k) => {
       if (p.ini > ahora) return;
@@ -1179,6 +1649,17 @@ $('#btnTablaGrafica').addEventListener('click', e => {
   e.target.setAttribute('aria-expanded', abierta);
   if (!abierta) requestAnimationFrame(dibujarGrafica);
 });
+
+document.querySelectorAll('[data-tabla]').forEach(b => b.addEventListener('click', () => {
+  const tabla = $('#' + b.dataset.tabla), grafica = $('#' + b.dataset.grafica);
+  const abrir = tabla.hidden;
+  tabla.hidden = !abrir;
+  grafica.hidden = abrir;
+  if (b.dataset.extra) $('#' + b.dataset.extra).hidden = abrir;
+  b.textContent = abrir ? 'Ver gráfica' : 'Ver tabla';
+  b.setAttribute('aria-expanded', abrir);
+  if (!abrir) requestAnimationFrame(() => { dibujarTasa(); dibujarMapa(); });
+}));
 
 // Inicio
 st.cfg = leerCfg();
